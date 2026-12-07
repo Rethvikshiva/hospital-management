@@ -1,0 +1,8 @@
+target/
+*.class
+.idea/
+.classpath
+.project
+.settings/
+*.log
+.claude/
