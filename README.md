@@ -1,184 +1,62 @@
 # Hospital Management System
 
-A console-based Hospital Management System built with **Java 17**, **Maven**, and **MySQL**.
+A hospital management system built with Java and MySQL. It has two interfaces that share the same database and the same business logic: a web page and a command-line console app.
 
 ## Features
 
-- **Patient Management** - Add, view, search, update, delete patients
-- **Doctor Management** - Add, view, search by specialty, update, delete doctors
-- **Appointment Management** - Book, view, cancel, complete appointments with doctor availability checking
-- **Database Integration** - MySQL with proper foreign key relationships
-- **Input Validation** - Comprehensive validation on all user inputs
+- **Patients:** add, view, search by name, edit and delete
+- **Doctors:** add, edit, delete and mark as available or unavailable
+- **Appointments:** book, complete, cancel and delete, with a check that stops a doctor from being double-booked at the same time
 
-## Tech Stack
+## Tech stack
 
 - Java 17
-- Maven 3.8+
-- MySQL 8.0+
-- MySQL Connector/J 8.0.33
-- Jackson (for config parsing)
+- Spring Boot (REST API and web server)
+- JDBC with MySQL
+- Maven
+- HTML, CSS and JavaScript (web page)
 
-## Project Structure
+## Project structure
 
-```
-src/
-├── main/
-│   ├── java/com/hospital/
-│   │   ├── Main.java                 # Entry point with console UI
-│   │   ├── model/
-│   │   │   ├── Patient.java
-│   │   │   ├── Doctor.java
-│   │   │   └── Appointment.java
-│   │   ├── dao/
-│   │   │   ├── PatientDAO.java
-│   │   │   ├── DoctorDAO.java
-│   │   │   └── AppointmentDAO.java
-│   │   ├── service/
-│   │   │   ├── PatientService.java
-│   │   │   ├── DoctorService.java
-│   │   │   └── AppointmentService.java
-│   │   └── util/
-│   │       └── DatabaseUtil.java
-│   └── resources/
-│       ├── db.properties             # Database configuration
-│       └── schema.sql                # Database schema & sample data
-└── test/                             # Unit tests (to be added)
-```
+    src/main/java/com/hospital/
+      Main.java        console app entry point
+      WebApp.java      web app entry point
+      controller/      REST controllers used by the web page
+      service/         business rules and validation
+      dao/             database access (JDBC)
+      model/           Patient, Doctor, Appointment
+      util/            database connection
+    src/main/resources/
+      static/index.html   the web page
+      schema.sql          database tables
+      db.properties       database settings
 
-## Prerequisites
+The flow is: web page or console menu, then service, then DAO, then MySQL.
 
-1. **Java 17+** installed and in PATH
-2. **Maven 3.8+** installed and in PATH
-3. **MySQL Server 8.0+** running
+## Requirements
+
+- JDK 17 or newer
+- Maven
+- MySQL 8 running on localhost:3306
 
 ## Setup
 
-### 1. Configure Database
+1. Start MySQL.
+2. Open `src/main/resources/db.properties` and set `db.username` and `db.password` to match your MySQL login.
+3. The `hospital` database is created automatically on first run.
 
-Edit `src/main/resources/db.properties` with your MySQL credentials:
+## Run the web page
 
-```properties
-db.url=jdbc:mysql://localhost:3306/hospital?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-db.username=your_username
-db.password=your_password
-```
+    mvn spring-boot:run
 
-### 2. Build the Project
+Then open http://localhost:8081 in your browser.
 
-```bash
-mvn clean compile
-```
+## Run the console app
 
-### 3. Initialize Database
+    mvn exec:java -Dexec.mainClass=com.hospital.Main
 
-Run the schema SQL to create tables and sample data:
+Use the number keys to move through the menus. On Windows, use Command Prompt rather than Git Bash.
 
-```bash
-# Option 1: Using MySQL command line
-mysql -u root -p < src/main/resources/schema.sql
+## Author
 
-# Option 2: The application will auto-create schema on first run (if createDatabaseIfNotExist=true)
-```
-
-### 4. Run the Application
-
-```bash
-# Using Maven
-mvn exec:java -Dexec.mainClass="com.hospital.Main"
-
-# Or build a JAR and run
-mvn package
-java -cp target/hospital-management-1.0.0.jar:target/lib/* com.hospital.Main
-```
-
-## Usage
-
-The application presents a menu-driven console interface:
-
-```
-┌────────────────────────────────────────────────────────────┐
-│                    MAIN MENU                               │
-├────────────────────────────────────────────────────────────┤
-│  1. Patient Management                                     │
-│  2. Doctor Management                                      │
-│  3. Appointment Management                                 │
-│  4. Exit                                                   │
-└────────────────────────────────────────────────────────────┘
-```
-
-### Patient Management
-- Add new patients with name, age, gender, contact info
-- View all patients in a formatted table
-- Search patients by name
-- Update patient details
-- Delete patients
-
-### Doctor Management
-- Add new doctors with name, specialty, contact info
-- View all doctors or only available ones
-- Search doctors by specialty
-- Update doctor availability
-- Delete doctors
-
-### Appointment Management
-- Book appointments (checks doctor availability automatically)
-- View all appointments with patient/doctor names
-- Filter by patient, doctor, or date range
-- Cancel or complete appointments
-- Delete appointments
-
-## Sample Data
-
-The schema includes 5 sample doctors and 5 sample patients for testing.
-
-## Architecture
-
-```
-┌─────────────┐     ┌─────────────┐     ┌─────────────┐
-│   Main      │────▶│  Services   │────▶│    DAOs     │
-│  (UI)       │     │ (Business   │     │  (Data      │
-│             │     │  Logic)     │     │  Access)    │
-└─────────────┘     └─────────────┘     └─────────────┘
-                                               │
-                                               ▼
-                                        ┌─────────────┐
-                                        │  MySQL DB   │
-                                        └─────────────┘
-```
-
-- **Models** - Plain Java objects (POJOs) representing entities
-- **DAOs** - Data Access Objects handling all SQL operations
-- **Services** - Business logic, validation, transaction coordination
-- **Main** - Console UI and menu navigation
-
-## Development
-
-### Run Tests
-```bash
-mvn test
-```
-
-### Package for Distribution
-```bash
-mvn package
-```
-Creates a JAR with dependencies in `target/lib/`.
-
-## Troubleshooting
-
-### "Database connection failed"
-- Ensure MySQL is running: `systemctl status mysql` or `brew services list`
-- Check credentials in `db.properties`
-- Verify database exists or `createDatabaseIfNotExist=true` in URL
-
-### "Driver not found"
-- Run `mvn compile` to download dependencies
-- Or `mvn dependency:resolve`
-
-### "Table doesn't exist"
-- Run the schema.sql file manually
-- Or ensure the JDBC URL has `createDatabaseIfNotExist=true`
-
-## License
-
-MIT License - Feel free to use for learning or projects.
+Rethvik Shiva
