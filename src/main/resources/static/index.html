@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hospital management</title>
+<style>
+:root{--bg:#eef3f1;--panel:#fff;--ink:#17302b;--muted:#5d726c;--line:#d3dfdb;--accent:#1f6f5f;--bad:#b3382c;--warn:#8a5a00}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg);display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+aside{background:var(--ink);color:#dfece8;padding:24px 14px}
+aside h1{font-size:17px;font-weight:600;margin:0 10px 22px}
+aside button{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;padding:10px 12px;border-radius:6px;font:inherit;cursor:pointer}
+aside button:hover{background:#244139}
+aside button[aria-current=true]{background:#2c4f46;font-weight:600}
+main{padding:28px;min-width:0}
+h2{margin:0 0 16px;font-size:22px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:20px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;align-items:end}
+label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+input,select,textarea{font:inherit;color:var(--ink);padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;width:100%}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+label.check{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:15px}
+label.check input{width:auto}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:7px 12px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.danger{color:var(--bad)}
+.tools{display:flex;gap:10px;margin-bottom:12px}
+.tools input{max-width:320px}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--panel)}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:13px;color:var(--muted);font-weight:600}
+td.act{display:flex;gap:6px}
+.empty{color:var(--muted);text-align:center;padding:24px}
+.badge{padding:2px 8px;border-radius:10px;font-size:13px;background:#e3efe9;color:var(--accent)}
+.badge.CANCELLED{background:#f6e2df;color:var(--bad)}
+.badge.COMPLETED{background:#e8e8e8;color:#444}
+.badge.no{background:#f6e9cf;color:var(--warn)}
+#msg{position:fixed;right:20px;bottom:20px;padding:10px 16px;border-radius:6px;background:var(--ink);color:#fff}
+#msg:empty{display:none}
+#msg.bad{background:var(--bad)}
+@media(max-width:720px){body{grid-template-columns:1fr}aside{display:flex;flex-wrap:wrap;gap:4px;padding:12px}aside h1{width:100%;margin:0 4px 6px}aside button{width:auto}main{padding:16px}}
+</style>
+</head>
+<body>
+<aside>
+  <h1>Hospital management</h1>
+  <button data-v="patients" onclick="show('patients')">Patients</button>
+  <button data-v="doctors" onclick="show('doctors')">Doctors</button>
+  <button data-v="appointments" onclick="show('appointments')">Appointments</button>
+</aside>
+<main>
+
+<section id="patients" hidden>
+  <h2>Patients</h2>
+  <div class="panel">
+    <form id="pform">
+      <label>Name<input name="name" required></label>
+      <label>Age<input name="age" type="number" min="1" max="150" required></label>
+      <label>Gender<select name="gender"><option>MALE</option><option>FEMALE</option><option>OTHER</option></select></label>
+      <label>Phone<input name="phone"></label>
+      <label>Email<input name="email" type="email"></label>
+      <label>Address<input name="address"></label>
+      <div><button class="primary" id="psave">Add patient</button> <button type="button" id="pcancel" hidden onclick="resetP()">Cancel edit</button></div>
+    </form>
+  </div>
+  <div class="tools"><input id="search" type="search" placeholder="Search patients by name" oninput="run(loadPatients)"></div>
+  <div class="wrap"><table><thead><tr><th>ID</th><th>Name</th><th>Age</th><th>Gender</th><th>Phone</th><th>Email</th><th></th></tr></thead><tbody id="ptable"></tbody></table></div>
+</section>
+
+<section id="doctors" hidden>
+  <h2>Doctors</h2>
+  <div class="panel">
+    <form id="dform">
+      <label>Name<input name="name" required></label>
+      <label>Specialty<input name="specialty" required></label>
+      <label>Phone<input name="phone"></label>
+      <label>Email<input name="email" type="email"></label>
+      <label class="check"><input name="available" type="checkbox" checked> Available for appointments</label>
+      <div><button class="primary" id="dsave">Add doctor</button> <button type="button" id="dcancel" hidden onclick="resetD()">Cancel edit</button></div>
+    </form>
+  </div>
+  <div class="wrap"><table><thead><tr><th>ID</th><th>Name</th><th>Specialty</th><th>Phone</th><th>Email</th><th>Status</th><th></th></tr></thead><tbody id="dtable"></tbody></table></div>
+</section>
+
+<section id="appointments" hidden>
+  <h2>Appointments</h2>
+  <div class="panel">
+    <form id="aform">
+      <label>Patient<select name="patientId" id="apat" required></select></label>
+      <label>Doctor<select name="doctorId" id="adoc" required></select></label>
+      <label>Date and time<input name="appointmentDate" type="datetime-local" required></label>
+      <label>Notes<input name="notes"></label>
+      <div><button class="primary">Book appointment</button></div>
+    </form>
+  </div>
+  <div class="wrap"><table><thead><tr><th>ID</th><th>Patient</th><th>Doctor</th><th>When</th><th>Status</th><th>Notes</th><th></th></tr></thead><tbody id="atable"></tbody></table></div>
+</section>
+
+</main>
+<div id="msg" role="status" aria-live="polite"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let patients = [], doctors = [], editP = null, editD = null;
+
+function msg(t, bad) {
+  const m = $('#msg'); m.textContent = t; m.className = bad ? 'bad' : '';
+  clearTimeout(msg.t); msg.t = setTimeout(() => m.textContent = '', 4000);
+}
+async function api(path, opts = {}) {
+  const r = await fetch('/api' + path, { headers: {'Content-Type': 'application/json'}, ...opts });
+  const d = r.status === 204 ? null : await r.json().catch(() => null);
+  if (!r.ok) throw new Error((d && d.error) || 'Request failed (' + r.status + ')');
+  return d;
+}
+const run = async f => { try { await f(); } catch (e) { msg(e.message, true); } };
+const send = (method, body) => ({ method, body: JSON.stringify(body) });
+
+function show(v) {
+  document.querySelectorAll('section').forEach(s => s.hidden = s.id !== v);
+  document.querySelectorAll('aside button').forEach(b => b.setAttribute('aria-current', b.dataset.v === v));
+  run({patients: loadPatients, doctors: loadDoctors, appointments: loadAppts}[v]);
+}
+function fill(form, obj) { for (const k in obj) { const el = form.elements[k]; if (!el) continue; el.type === 'checkbox' ? el.checked = !!obj[k] : el.value = obj[k] ?? ''; } }
+
+/* Patients */
+async function loadPatients() {
+  const q = $('#search').value.trim();
+  patients = await api('/patients' + (q ? '?search=' + encodeURIComponent(q) : ''));
+  $('#ptable').innerHTML = patients.length ? patients.map(p => `<tr><td>${p.id}</td><td>${esc(p.name)}</td><td>${p.age}</td><td>${esc(p.gender)}</td><td>${esc(p.phone)}</td><td>${esc(p.email)}</td>
+    <td class="act"><button onclick="editPatient(${p.id})">Edit</button><button class="danger" onclick="delPatient(${p.id})">Delete</button></td></tr>`).join('')
+    : '<tr><td colspan="7" class="empty">No patients found. Add one with the form above.</td></tr>';
+}
+function resetP() { editP = null; $('#pform').reset(); $('#psave').textContent = 'Add patient'; $('#pcancel').hidden = true; }
+function editPatient(id) { const p = patients.find(x => x.id === id); editP = id; fill($('#pform'), p); $('#psave').textContent = 'Save changes'; $('#pcancel').hidden = false; scrollTo(0, 0); }
+function delPatient(id) { if (confirm('Delete this patient?')) run(async () => { await api('/patients/' + id, {method: 'DELETE'}); msg('Patient deleted'); await loadPatients(); }); }
+$('#pform').onsubmit = e => { e.preventDefault(); run(async () => {
+  const d = Object.fromEntries(new FormData(e.target)); d.age = +d.age;
+  if (editP) { await api('/patients/' + editP, send('PUT', d)); msg('Patient updated'); }
+  else { await api('/patients', send('POST', d)); msg('Patient added'); }
+  resetP(); await loadPatients();
+}); };
+
+/* Doctors */
+async function loadDoctors() {
+  doctors = await api('/doctors');
+  $('#dtable').innerHTML = doctors.length ? doctors.map(d => `<tr><td>${d.id}</td><td>${esc(d.name)}</td><td>${esc(d.specialty)}</td><td>${esc(d.phone)}</td><td>${esc(d.email)}</td>
+    <td><span class="badge ${d.available ? '' : 'no'}">${d.available ? 'Available' : 'Unavailable'}</span></td>
+    <td class="act"><button onclick="editDoctor(${d.id})">Edit</button><button class="danger" onclick="delDoctor(${d.id})">Delete</button></td></tr>`).join('')
+    : '<tr><td colspan="7" class="empty">No doctors yet. Add one with the form above.</td></tr>';
+}
+function resetD() { editD = null; $('#dform').reset(); $('#dsave').textContent = 'Add doctor'; $('#dcancel').hidden = true; }
+function editDoctor(id) { const d = doctors.find(x => x.id === id); editD = id; fill($('#dform'), d); $('#dsave').textContent = 'Save changes'; $('#dcancel').hidden = false; scrollTo(0, 0); }
+function delDoctor(id) { if (confirm('Delete this doctor?')) run(async () => { await api('/doctors/' + id, {method: 'DELETE'}); msg('Doctor deleted'); await loadDoctors(); }); }
+$('#dform').onsubmit = e => { e.preventDefault(); run(async () => {
+  const f = e.target.elements;
+  const d = {name: f.name.value, specialty: f.specialty.value, phone: f.phone.value, email: f.email.value, available: f.available.checked};
+  if (editD) { await api('/doctors/' + editD, send('PUT', d)); msg('Doctor updated'); }
+  else { const s = await api('/doctors', send('POST', d)); if (!d.available) await api('/doctors/' + s.id, send('PUT', d)); msg('Doctor added'); }
+  resetD(); await loadDoctors();
+}); };
+
+/* Appointments */
+async function loadAppts() {
+  const [pl, dl, al] = await Promise.all([api('/patients'), api('/doctors?available=true'), api('/appointments')]);
+  $('#apat').innerHTML = pl.map(p => `<option value="${p.id}">${esc(p.name)} (#${p.id})</option>`).join('');
+  $('#adoc').innerHTML = dl.map(d => `<option value="${d.id}">${esc(d.name)}, ${esc(d.specialty)}</option>`).join('');
+  const now = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  $('#aform').elements.appointmentDate.min = now;
+  $('#atable').innerHTML = al.length ? al.map(a => `<tr><td>${a.id}</td><td>${esc(a.patientName || '#' + a.patientId)}</td><td>${esc(a.doctorName || '#' + a.doctorId)}</td>
+    <td>${esc(String(a.appointmentDate).replace('T', ' ').slice(0, 16))}</td><td><span class="badge ${a.status}">${a.status}</span></td><td>${esc(a.notes)}</td>
+    <td class="act">${a.status === 'SCHEDULED' ? `<button onclick="setAppt(${a.id},'complete')">Complete</button><button onclick="setAppt(${a.id},'cancel')">Cancel</button>` : ''}<button class="danger" onclick="delAppt(${a.id})">Delete</button></td></tr>`).join('')
+    : '<tr><td colspan="7" class="empty">No appointments yet. Book one with the form above.</td></tr>';
+}
+function setAppt(id, action) { run(async () => { await api(`/appointments/${id}/${action}`, {method: 'PUT'}); msg('Appointment ' + action + 'd'); await loadAppts(); }); }
+function delAppt(id) { if (confirm('Delete this appointment?')) run(async () => { await api('/appointments/' + id, {method: 'DELETE'}); msg('Appointment deleted'); await loadAppts(); }); }
+$('#aform').onsubmit = e => { e.preventDefault(); run(async () => {
+  const d = Object.fromEntries(new FormData(e.target)); d.patientId = +d.patientId; d.doctorId = +d.doctorId;
+  await api('/appointments', send('POST', d)); msg('Appointment booked'); e.target.reset(); await loadAppts();
+}); };
+
+show('patients');
+</script>
+</body>
+</html>
